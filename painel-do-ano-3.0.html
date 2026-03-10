@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel do Tempo</title>
+
+<style>
+
+:root{
+--bg1:#0f172a;
+--bg2:#1e293b;
+--card:#1e293b;
+--text:white;
+}
+
+@media (prefers-color-scheme: light){
+:root{
+--bg1:#e2e8f0;
+--bg2:#f1f5f9;
+--card:white;
+--text:#0f172a;
+}
+}
+
+body{
+margin:0;
+font-family:Segoe UI,Arial;
+background:linear-gradient(135deg,var(--bg1),var(--bg2));
+color:var(--text);
+padding:30px;
+text-align:center;
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+}
+
+h1{
+font-size:42px;
+margin-bottom:10px;
+}
+
+.clock{
+font-size:24px;
+margin-bottom:25px;
+opacity:0.9;
+}
+
+.tabs{
+display:flex;
+justify-content:center;
+gap:10px;
+margin-bottom:25px;
+flex-wrap:wrap;
+}
+
+.tabButton{
+padding:10px 18px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:15px;
+background:#ffffff22;
+color:var(--text);
+}
+
+.tabButton.active{
+background:#38bdf8;
+color:white;
+}
+
+.tab{
+display:none;
+}
+
+.tab.active{
+display:block;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:20px;
+}
+
+.card{
+background:var(--card);
+padding:20px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.25);
+}
+
+.bar{
+width:100%;
+height:22px;
+background:#00000022;
+border-radius:20px;
+overflow:hidden;
+margin-top:10px;
+}
+
+.progress{
+height:100%;
+width:0%;
+border-radius:20px;
+transition:width 0.8s;
+}
+
+.year{background:linear-gradient(90deg,#22c55e,#4ade80);}
+.month{background:linear-gradient(90deg,#38bdf8,#60a5fa);}
+.week{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.day{background:linear-gradient(90deg,#ef4444,#f87171);}
+
+.big{
+font-size:20px;
+margin-top:10px;
+}
+
+.moonIcon{
+font-size:60px;
+margin-top:10px;
+}
+
+.earth{
+width:100%;
+border-radius:10px;
+margin-top:10px;
+}
+
+canvas{
+position:fixed;
+top:0;
+left:0;
+pointer-events:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="container">
+
+<h1>📊 Painel do Tempo</h1>
+<div id="clock" class="clock"></div>
+
+<div class="tabs">
+<button class="tabButton active" onclick="openTab('progressos',this)">Progressos</button>
+<button class="tabButton" onclick="openTab('dias',this)">Dias restantes</button>
+<button class="tabButton" onclick="openTab('astro',this)">Astronomia</button>
+</div>
+
+<div id="progressos" class="tab active">
+<div class="grid">
+
+<div class="card">
+<h3>Progresso do Ano</h3>
+<div class="bar"><div id="yearBar" class="progress year"></div></div>
+<div class="big" id="yearText"></div>
+</div>
+
+<div class="card">
+<h3>Progresso do Mês</h3>
+<div class="bar"><div id="monthBar" class="progress month"></div></div>
+<div class="big" id="monthText"></div>
+</div>
+
+<div class="card">
+<h3>Progresso da Semana</h3>
+<div class="bar"><div id="weekBar" class="progress week"></div></div>
+<div class="big" id="weekText"></div>
+</div>
+
+<div class="card">
+<h3>Progresso do Dia</h3>
+<div class="bar"><div id="dayBar" class="progress day"></div></div>
+<div class="big" id="dayText"></div>
+</div>
+
+</div>
+</div>
+
+<div id="dias" class="tab">
+<div class="grid">
+
+<div class="card">
+<h3>🎄 Natal</h3>
+<div class="big" id="christmas"></div>
+</div>
+
+<div class="card">
+<h3>🎆 Ano Novo</h3>
+<div class="big" id="newYear"></div>
+</div>
+
+</div>
+</div>
+
+<div id="astro" class="tab">
+<div class="grid">
+
+<div class="card">
+<h3>🌙 Fase da Lua</h3>
+<div id="moonName" class="big"></div>
+<div id="moonIcon" class="moonIcon"></div>
+</div>
+
+<div class="card">
+<h3>🌍 Estação do Ano</h3>
+<div id="season" class="big"></div>
+</div>
+
+<div class="card">
+<h3>⏳ Existência do Site</h3>
+<div id="siteAge" class="big"></div>
+</div>
+
+<div class="card">
+<h3>🌎 Dia e Noite na Terra</h3>
+<img class="earth" src="https://upload.wikimedia.org/wikipedia/commons/8/88/Earth_day_night_map.jpg">
+</div>
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+const siteStart=new Date()
+
+function openTab(id,btn){
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"))
+document.querySelectorAll(".tabButton").forEach(b=>b.classList.remove("active"))
+document.getElementById(id).classList.add("active")
+btn.classList.add("active")
+}
+
+function moonPhase(date){
+
+const lp=2551443
+const newMoon=new Date(1970,0,7,20,35,0)
+const phase=((date-newMoon)/1000)%lp
+const index=Math.floor((phase/lp)*8)
+
+const phases=[
+["Lua Nova","🌑"],
+["Crescente","🌒"],
+["Quarto Crescente","🌓"],
+["Gibosa Crescente","🌔"],
+["Lua Cheia","🌕"],
+["Gibosa Minguante","🌖"],
+["Quarto Minguante","🌗"],
+["Minguante","🌘"]
+]
+
+return phases[index]
+
+}
+
+function getSeason(date){
+
+const m=date.getMonth()+1
+const d=date.getDate()
+
+if((m==12 && d>=21)||(m<=3 && (m<3 || d<20))) return "Verão"
+if((m==3 && d>=20)||(m<=6 && (m<6 || d<21))) return "Outono"
+if((m==6 && d>=21)||(m<=9 && (m<9 || d<23))) return "Inverno"
+return "Primavera"
+
+}
+
+function update(){
+
+const now=new Date()
+
+clock.innerText=now.toLocaleString("pt-BR")
+
+const startYear=new Date(now.getFullYear(),0,1)
+const endYear=new Date(now.getFullYear()+1,0,1)
+
+let yearPercent=(now-startYear)/(endYear-startYear)*100
+yearBar.style.width=yearPercent+"%"
+yearText.innerText=yearPercent.toFixed(2)+"% do ano"
+
+const startMonth=new Date(now.getFullYear(),now.getMonth(),1)
+const endMonth=new Date(now.getFullYear(),now.getMonth()+1,1)
+
+let monthPercent=(now-startMonth)/(endMonth-startMonth)*100
+monthBar.style.width=monthPercent+"%"
+monthText.innerText=monthPercent.toFixed(2)+"% do mês"
+
+let wd=now.getDay()
+if(wd===0)wd=7
+
+let weekPercent=(wd-1+now.getHours()/24)/7*100
+weekBar.style.width=weekPercent+"%"
+weekText.innerText=weekPercent.toFixed(2)+"% da semana"
+
+let dayPercent=(now.getHours()*3600+now.getMinutes()*60+now.getSeconds())/86400*100
+dayBar.style.width=dayPercent+"%"
+dayText.innerText=dayPercent.toFixed(2)+"% do dia"
+
+const dayMs=86400000
+
+const christmasDate=new Date(now.getFullYear(),11,25)
+christmas.innerText=Math.ceil((christmasDate-now)/dayMs)+" dias"
+
+const newYearDate=new Date(now.getFullYear()+1,0,1)
+newYear.innerText=Math.ceil((newYearDate-now)/dayMs)+" dias"
+
+const moon=moonPhase(now)
+moonName.innerText=moon[0]
+moonIcon.innerText=moon[1]
+
+season.innerText=getSeason(now)
+
+let diff=now-siteStart
+let sec=Math.floor(diff/1000)%60
+let min=Math.floor(diff/60000)%60
+let hr=Math.floor(diff/3600000)%24
+let days=Math.floor(diff/dayMs)
+
+siteAge.innerText=days+"d "+hr+"h "+min+"m "+sec+"s"
+
+if(now.getMonth()==0 && now.getDate()==1 && now.getHours()==0 && now.getMinutes()==0){
+startFireworks()
+}
+
+}
+
+update()
+setInterval(update,1000)
+
+function startFireworks(){
+
+const canvas=document.getElementById("fireworks")
+const ctx=canvas.getContext("2d")
+
+canvas.width=window.innerWidth
+canvas.height=window.innerHeight
+
+let particles=[]
+
+for(let i=0;i<150;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+vx:(Math.random()-0.5)*6,
+vy:(Math.random()-0.5)*6,
+life:100
+})
+}
+
+function animate(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+particles.forEach(p=>{
+p.x+=p.vx
+p.y+=p.vy
+p.life--
+
+ctx.fillStyle="hsl("+Math.random()*360+",100%,60%)"
+ctx.fillRect(p.x,p.y,3,3)
+})
+
+particles=particles.filter(p=>p.life>0)
+
+if(particles.length>0){
+requestAnimationFrame(animate)
+}
+
+}
+
+animate()
+
+}
+
+</script>
+
+</body>
+</html>
